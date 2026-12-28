@@ -28,6 +28,13 @@ def test_a_featured_guest_still_matches() -> None:
 def test_no_cover_rather_than_somebody_elses() -> None:
     assert pick_artwork_url([song("Heart", "Someone")], "Heart", "Ivo") is None
     assert pick_artwork_url([song("Other", "Ivo")], "Heart", "Ivo") is None
+    assert pick_artwork_url([song("Heartbreak", "Ivo")], "Heart", "Ivo") is None
+    assert pick_artwork_url([song("Heart", "Ivory")], "Heart", "Ivo") is None
+
+
+def test_punctuation_does_not_matter() -> None:
+    assert pick_artwork_url([song("Help! (Remastered 2009)", "Ivo")], "Help! - Remastered 2009", "Ivo")
+    assert pick_artwork_url([song("Don’t Stop", "Ivo")], "Don't Stop", "Ivo")
 
 
 @pytest.fixture

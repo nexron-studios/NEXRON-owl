@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -36,10 +37,16 @@ class Cover:
     content_type: str
 
 
+def _words(text: str) -> str:
+    """Both services punctuate the same title differently: "- Remastered" or "(Remastered)"."""
+    return " ".join(re.findall(r"\w+", re.sub("['’]", "", text.casefold())))
+
+
 def _overlaps(left: str, right: str) -> bool:
     """Apple adds suffixes such as "(feat. …)" or "& guest" that Spotify leaves out."""
-    left, right = left.casefold().strip(), right.casefold().strip()
-    return bool(left and right) and (left in right or right in left)
+    left, right = _words(left), _words(right)
+    # The spaces keep "Heart" from matching inside "Heartbreak".
+    return bool(left and right) and (f" {left} " in f" {right} " or f" {right} " in f" {left} ")
 
 
 def pick_artwork_url(results: list[dict], title: str, artist: str) -> str | None:
@@ -52,7 +59,7 @@ def pick_artwork_url(results: list[dict], title: str, artist: str) -> str | None
         and _overlaps(result.get("artistName", ""), artist)
     ]
     # min() keeps Apple's order among equals; an exact title beats a remix.
-    best = min(matches, key=lambda r: r["trackName"].casefold() != title.casefold(), default=None)
+    best = min(matches, key=lambda r: _words(r["trackName"]) != _words(title), default=None)
     return best["artworkUrl100"].replace(_THUMBNAIL_SIZE, _COVER_SIZE) if best else None
 
 
