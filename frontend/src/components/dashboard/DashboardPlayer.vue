@@ -125,6 +125,9 @@ const empty = computed(() => {
             height="104"
             class="size-full animate-[cover-swap_220ms_var(--ease-out-quart)] object-cover"
           />
+          <div v-else class="grid size-full place-items-center">
+            <Music class="size-[38px] text-ink-subtle" aria-hidden="true" />
+          </div>
         </div>
         <div class="min-w-0">
           <p

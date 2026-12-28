@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from app.config import Settings
 from app.media import (
     MediaService,
     app_name_from_id,
@@ -113,13 +114,13 @@ class PickSessionTests(unittest.TestCase):
 @patch("app.media.WinSessionManager", None)
 class WithoutMediaControlsTests(unittest.IsolatedAsyncioTestCase):
     async def test_nothing_is_playing(self) -> None:
-        response = await MediaService().current()
+        response = await MediaService(Settings()).current()
 
         self.assertIsNone(response.session)
 
     async def test_a_control_command_is_a_conflict(self) -> None:
         with self.assertRaises(HTTPException) as caught:
-            await MediaService().control("next")
+            await MediaService(Settings()).control("next")
 
         self.assertEqual(caught.exception.status_code, 409)
 

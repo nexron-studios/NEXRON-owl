@@ -16,6 +16,8 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
+from .config import Settings
+from .cover_lookup import Cover, CoverLookup
 from .models import MediaAction, MediaResponse, MediaSession, PlaybackStatus, RepeatMode
 from .normalize import now
 
@@ -154,12 +156,6 @@ def _is_playing(session: WinSession) -> bool:
 
 
 @dataclass(frozen=True)
-class Cover:
-    data: bytes
-    content_type: str
-
-
-@dataclass(frozen=True)
 class _Snapshot:
     response: MediaResponse
     cover: Cover | None
@@ -169,7 +165,8 @@ class _Snapshot:
 class MediaService:
     """Reads the preferred media session and forwards control commands."""
 
-    def __init__(self) -> None:
+    def __init__(self, settings: Settings) -> None:
+        self._cover_lookup = CoverLookup(settings)
         self._manager: WinSessionManager | None = None
         self._lock = asyncio.Lock()
         self._snapshot: _Snapshot | None = None
@@ -250,11 +247,15 @@ class MediaService:
         # that changes when the picture does.
         cover = await _read_cover(properties.thumbnail) if properties.thumbnail else None
         app_id = session.source_app_user_model_id
+        app_name = app_name_from_id(app_id)
+        # Spotify only: a browser session would send video titles to Apple.
+        if cover is None and app_name == "Spotify":
+            cover = self._cover_lookup.cover_for(properties.title, properties.artist)
         self._shown_app_id = app_id
 
         media = MediaSession(
             app_id=app_id,
-            app_name=app_name_from_id(app_id),
+            app_name=app_name,
             title=properties.title or "",
             artist=properties.artist or "",
             album=properties.album_title or None,

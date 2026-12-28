@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
     app.state.weather = WeatherService(settings)
     app.state.service_status = ServiceStatusService(settings)
     app.state.system_stats = SystemStatsService()
-    app.state.media = MediaService()
+    app.state.media = MediaService(settings)
     batteries = BatteryService(settings)
     app.state.batteries = batteries
     batteries.start()

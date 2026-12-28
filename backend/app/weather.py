@@ -1,7 +1,6 @@
 """Wetter für die Kopfzeile: Standort über die IP, Werte von Open-Meteo.
 
-Das ist die einzige Stelle, an der Owl einen Dienst kontaktiert, der
-nichts mit dem Kontingent zu tun hat. Deshalb bleibt sie eng gefasst: zwei
+Die Abfrage hat nichts mit dem Kontingent zu tun. Deshalb bleibt sie eng gefasst: zwei
 Anbieter ohne Schlüssel, ein Zwischenspeicher, und ein Schalter, der alles
 abstellt (``weather_enabled``).
 

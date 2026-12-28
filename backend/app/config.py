@@ -110,6 +110,11 @@ class Settings(BaseSettings):
     weather_place: str = ""
     weather_ttl_seconds: int = 900
 
+    # --- Cover ------------------------------------------------------------
+    # Only asked when Spotify hands Windows a track without its picture.
+    cover_lookup_enabled: bool = True
+    cover_lookup_url: str = "https://itunes.apple.com/search"
+
     # --- Anbieterstatus ---------------------------------------------------
     # Die öffentlichen Statusseiten der Anbieter – ob Claude oder Codex selbst
     # gerade gestört ist. Ohne das sieht ein Ausfall auf dem Dashboard aus wie

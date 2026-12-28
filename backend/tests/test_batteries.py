@@ -94,6 +94,18 @@ def test_restarts_a_stopped_scan_on_the_next_request(service: BatteryService) ->
     assert service._watcher.status == "started"
 
 
+def test_recovers_when_a_restarted_scan_comes_up_late(service: BatteryService, monkeypatch) -> None:
+    service.start()
+    service._watcher.status = "aborted"
+    monkeypatch.setattr(service._watcher, "start", lambda: None)
+    assert asyncio.run(service.current()).airpods.status == "unavailable"
+
+    service._watcher.status = "started"
+    service._watcher.handler(None, advert([0, 80, 75, 50], OWN_ADDRESS))
+
+    assert asyncio.run(service.current()).airpods.status == "seen"
+
+
 def test_without_keys_says_so(service: BatteryService, tmp_path) -> None:
     service._settings.airpods_config_path.write_text('{"magicAccIrk": "", "magicAccEncKey": ""}')
     service.start()

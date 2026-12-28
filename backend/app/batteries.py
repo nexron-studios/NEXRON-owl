@@ -121,6 +121,8 @@ class BatteryService:
         if self._is_stopped or self._watcher is None:
             return
         if self._watcher.status == BluetoothLEAdvertisementWatcherStatus.STARTED:
+            # start() can still report "aborted" right after a restart that then succeeds.
+            self._scan_status = "waiting"
             return
         try:
             self._watcher.start()

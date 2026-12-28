@@ -180,7 +180,7 @@ genau eine Kachel, nie das ganze Dashboard. Der `status` sagt, warum
 | `GET /api/weather` | Wetter am Standort, oder `null` wenn abgeschaltet |
 | `GET /api/system` | CPU-, GPU- (über `nvidia-smi`) und Speicherauslastung des PCs |
 | `GET /api/media` | was gerade läuft (Windows-Mediensteuerung, Spotify bevorzugt), oder `session: null` |
-| `GET /api/media/cover` | Cover des laufenden Titels; `404`, wenn es keins gibt |
+| `GET /api/media/cover` | Cover des laufenden Titels, bei Spotify ersatzweise aus der Apple-Suche; `404`, wenn es keins gibt |
 | `POST /api/media/control` | `{"action": "play_pause" \| "next" \| "previous" \| "toggle_shuffle"}` |
 | `GET /api/batteries` | AirPods (links, rechts, Case) aus ihrer Bluetooth-Werbung und der iPhone-Akku aus Windows; die Schlüssel liest Owl aus der `config.json` des NEXRON-Akku-Widgets |
 | `GET /api/health` | Diagnose: gefundene Quellen, letzter Poll, Bindung |
@@ -278,6 +278,7 @@ Alles über Umgebungsvariablen mit dem Präfix `NEXRON_TOKENSCOPE_` oder über
 | `NEXRON_TOKENSCOPE_CODEX_CLI_FALLBACK` | `0` | zusätzlich `npx codex-check --json` versuchen |
 | `NEXRON_TOKENSCOPE_CLAUDE_ENABLED` / `…_CODEX_ENABLED` | `1` | Anbieter serverseitig abschalten |
 | `NEXRON_TOKENSCOPE_WEATHER_ENABLED` | `1` | Wetter neben der Uhr. `0` unterbindet auch die Ortung. |
+| `NEXRON_TOKENSCOPE_COVER_LOOKUP_ENABLED` | `1` | fehlendes Spotify-Cover bei Apple suchen. `0` schickt keine Titel nach außen. |
 | `NEXRON_TOKENSCOPE_BATTERIES_ENABLED` | `1` | Akku-Karte. `0` startet keinen Bluetooth-Scan. |
 | `NEXRON_TOKENSCOPE_AIRPODS_CONFIG_PATH` | `%APPDATA%\com.nexron.batterywidget\config.json` | woher die AirPods-Schlüssel und die ausgeblendeten Geräte kommen |
 | `NEXRON_TOKENSCOPE_WEATHER_LATITUDE` / `…_LONGITUDE` / `…_PLACE` | leer | fester Ort statt IP-Ortung |
@@ -373,8 +374,11 @@ Ablegen unter `~/.config/systemd/user/nexron-owl.service`, dann
 - `.env` ist gitignored.
 - Das Frontend speichert ausschließlich Anzeigeoptionen unter
   `nexron-tokenscope:settings` im Local Storage.
-- **Das Wetter ist die einzige Abfrage, die über die Anbieter hinausgeht.**
-  Sie ortet über die öffentliche IP (`ipapi.co`) und holt die Werte von
+- **Zwei Abfragen gehen über die Anbieter hinaus: Wetter und fehlende Cover.**
+  Liefert Spotify zu einem Titel kein Bild, gehen Titel und Künstler an die
+  öffentliche Apple-Suche (`itunes.apple.com`), ohne Schlüssel und ohne Konto.
+  `NEXRON_TOKENSCOPE_COVER_LOOKUP_ENABLED=false` stellt das ab.
+  Das Wetter ortet über die öffentliche IP (`ipapi.co`) und holt die Werte von
   Open-Meteo – beides ohne Schlüssel, beides ohne Bezug zum Konto. Wer das
   nicht will, schaltet es in den Einstellungen ab oder setzt
   `NEXRON_TOKENSCOPE_WEATHER_ENABLED=false`; dann unterbleibt auch die Ortung.
@@ -391,6 +395,7 @@ backend/app/
 ├── poller.py           Poll-Schleife, Cache, Fehlerisolierung
 ├── system_stats.py     CPU-, GPU- und Speicherlast
 ├── media.py            Windows-Mediensteuerung (Spotify)
+├── cover_lookup.py     fehlendes Cover über die Apple-Suche
 ├── api.py · main.py    /api/* · App, Lifespan, statisches Frontend
 ├── providers/          base · claude_api · codex_api · demo
 └── logs/               records · claude_jsonl · codex_jsonl · aggregate
