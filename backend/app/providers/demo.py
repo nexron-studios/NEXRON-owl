@@ -50,21 +50,38 @@ class DemoProvider:
         short = clamp_percent(46 + 34 * math.sin(phase + offset))
         long = clamp_percent(58 + 12 * math.sin(phase / 6 + offset))
 
-        # Only the large Max plan has a weekly limit of its own for Fable.
-        model_windows = (
-            [
-                UsageWindow(
-                    key="weekly_scoped:fable",
-                    label="Fable",
-                    used_percent=92,
-                    remaining_percent=8,
-                    resets_at=moment + timedelta(days=3, hours=5),
-                    window_minutes=10080,
-                )
-            ]
-            if self._tier == "max20"
-            else []
+        week = UsageWindow(
+            key="seven_day",
+            label="7 Tage",
+            used_percent=long,
+            remaining_percent=clamp_percent(100 - long),
+            resets_at=moment + timedelta(days=3, hours=5),
+            window_minutes=10080,
         )
+        if self._tier == "max20":
+            # Like the real plan: no 5-hour limit, but a weekly one for Fable.
+            week.primary = True
+            fable = week.model_copy(
+                update={
+                    "key": "weekly_scoped:fable",
+                    "label": "Fable",
+                    "used_percent": 92,
+                    "remaining_percent": 8,
+                    "primary": False,
+                }
+            )
+            windows = [week, fable]
+        else:
+            session = UsageWindow(
+                key="five_hour",
+                label="5 Stunden",
+                used_percent=short,
+                remaining_percent=clamp_percent(100 - short),
+                resets_at=moment + timedelta(hours=2, minutes=18),
+                window_minutes=300,
+                primary=True,
+            )
+            windows = [session, week]
 
         return ProviderUsage(
             id=self.id,
@@ -75,24 +92,5 @@ class DemoProvider:
             status="ok",
             message="Simulierte Werte – keine echten Kontingente.",
             fetched_at=moment,
-            windows=[
-                UsageWindow(
-                    key="five_hour",
-                    label="5 Stunden",
-                    used_percent=short,
-                    remaining_percent=clamp_percent(100 - short),
-                    resets_at=moment + timedelta(hours=2, minutes=18),
-                    window_minutes=300,
-                    primary=True,
-                ),
-                UsageWindow(
-                    key="seven_day",
-                    label="7 Tage",
-                    used_percent=long,
-                    remaining_percent=clamp_percent(100 - long),
-                    resets_at=moment + timedelta(days=3, hours=5),
-                    window_minutes=10080,
-                ),
-                *model_windows,
-            ],
+            windows=windows,
         )
