@@ -72,6 +72,8 @@ export const quotaBadge = (provider: ProviderUsage, backendDown: boolean): Quota
 export const windowLabel = (window: UsageWindow, language: Language): string => {
   const known = KNOWN_WINDOWS[language][window.key]
   if (known !== undefined) return known
+  // A weekly limit for one model: the backend sends the model name as label.
+  if (window.key.startsWith('weekly_scoped:')) return window.label
 
   const minutes = window.window_minutes
   if (!minutes) return window.label

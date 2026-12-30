@@ -11,11 +11,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const { remaining, label, resetsAt } = defineProps<{
+const { remaining, label, resetsAt, compact = false } = defineProps<{
   /** Verbleibendes Kontingent in Prozent. */
   remaining: number;
   label: string;
   resetsAt: string | null;
+  /** Lower rows for a card with three windows. */
+  compact?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -37,7 +39,8 @@ const ariaValue = computed(() => t("provider.freeAria", { value: value.value }))
 <template>
   <div>
     <div
-      class="mb-[5px] flex items-baseline justify-between gap-2 text-[12px] font-[400] whitespace-nowrap text-ink-muted tabular-nums"
+      class="flex items-baseline justify-between gap-2 text-[12px] font-[400] whitespace-nowrap text-ink-muted tabular-nums"
+      :class="compact ? 'mb-[3px]' : 'mb-[5px]'"
     >
       <Tooltip>
         <TooltipTrigger as-child>
@@ -47,7 +50,10 @@ const ariaValue = computed(() => t("provider.freeAria", { value: value.value }))
             <template v-else>
               <RotateCcw class="size-3 shrink-0 self-center" aria-hidden="true" />
               <span class="sr-only">{{ t("provider.reset") }}</span>
-              <b class="shrink-0 text-[18px] leading-[20px] font-[650] text-ink">
+              <b
+                class="shrink-0 font-[650] text-ink"
+                :class="compact ? 'text-[14px] leading-[16px]' : 'text-[18px] leading-[20px]'"
+              >
                 <template v-for="part in countdown" :key="part.unit">
                   {{ part.value }} <small class="text-[12px] font-[500]">{{ part.unit }}</small>{{ " " }}
                 </template>
@@ -65,7 +71,8 @@ const ariaValue = computed(() => t("provider.freeAria", { value: value.value }))
     </div>
 
     <div
-      class="h-2 overflow-hidden rounded-full bg-white/10"
+      class="overflow-hidden rounded-full bg-white/10"
+      :class="compact ? 'h-1.5' : 'h-2'"
       role="meter"
       :aria-label="`${label}: ${ariaValue}`"
       aria-valuemin="0"

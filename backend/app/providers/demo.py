@@ -50,6 +50,22 @@ class DemoProvider:
         short = clamp_percent(46 + 34 * math.sin(phase + offset))
         long = clamp_percent(58 + 12 * math.sin(phase / 6 + offset))
 
+        # Only the large Max plan has a weekly limit of its own for Fable.
+        model_windows = (
+            [
+                UsageWindow(
+                    key="weekly_scoped:fable",
+                    label="Fable",
+                    used_percent=92,
+                    remaining_percent=8,
+                    resets_at=moment + timedelta(days=3, hours=5),
+                    window_minutes=10080,
+                )
+            ]
+            if self._tier == "max20"
+            else []
+        )
+
         return ProviderUsage(
             id=self.id,
             name=self.name,
@@ -77,5 +93,6 @@ class DemoProvider:
                     resets_at=moment + timedelta(days=3, hours=5),
                     window_minutes=10080,
                 ),
+                *model_windows,
             ],
         )

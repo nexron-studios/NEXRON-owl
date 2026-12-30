@@ -14,8 +14,8 @@ from ..claude_accounts import (
 )
 from ..config import Settings
 from ..credentials import Credential, CredentialError, load_claude_credential
-from ..models import PlanTier, ProviderUsage, scope_key
-from ..normalize import now, redact
+from ..models import PlanTier, ProviderUsage, UsageWindow, scope_key
+from ..normalize import KNOWN_WINDOW_MINUTES, extract_window, now, redact
 from .base import (
     build_error,
     parse_retry_after,
@@ -74,6 +74,34 @@ def tier_of(plan: str | None, rate_limit_tier: object) -> PlanTier | None:
     if (plan or "").lower() == "pro":
         return "pro"
     return None
+
+
+def model_windows(limits: object) -> list[UsageWindow]:
+    """Weekly limits that count one model only, such as Fable on Max plans.
+
+    They have no top-level bucket like ``seven_day``, only an entry in the
+    ``limits`` list. Plans without such a limit do not list one.
+    """
+    windows: list[UsageWindow] = []
+    for limit in limits if isinstance(limits, list) else []:
+        if not isinstance(limit, dict) or limit.get("kind") != "weekly_scoped":
+            continue
+        scope = limit.get("scope")
+        model = scope.get("model") if isinstance(scope, dict) else None
+        name = model.get("display_name") if isinstance(model, dict) else None
+        if not isinstance(name, str) or not name:
+            continue
+        window = extract_window(
+            f"weekly_scoped:{name.lower()}",
+            {
+                "used_percent": limit.get("percent"),
+                "resets_at": limit.get("resets_at"),
+                "window_minutes": KNOWN_WINDOW_MINUTES["seven_day"],
+            },
+        )
+        if window is not None:
+            windows.append(UsageWindow(**{**window, "label": name}))
+    return windows
 
 
 class ClaudeProvider:
@@ -240,6 +268,7 @@ class ClaudeProvider:
                 # windows_from_mapping sortiert nach Fenstergröße.
                 named[0].primary = True
             windows = named
+        windows += model_windows(block.get("limits"))
 
         raw_plan = block.get("plan") or block.get("subscription_type")
         if isinstance(raw_plan, str) and raw_plan:

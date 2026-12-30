@@ -89,6 +89,11 @@ describe('windowLabel', () => {
   it('should derive unknown windows from their length', () => {
     expect(windowLabel(window({ key: 'other', window_minutes: 2_880 }), 'en')).toBe('2 days')
   })
+
+  it('should name a model limit after its model, not its length', () => {
+    const fable = window({ key: 'weekly_scoped:fable', label: 'Fable', window_minutes: 10_080 })
+    expect(windowLabel(fable, 'en')).toBe('Fable')
+  })
 })
 
 describe('relativeAge', () => {

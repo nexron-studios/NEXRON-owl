@@ -59,6 +59,8 @@ const toneStyle = computed(() => ({
 }));
 const primary = computed(() => primaryWindow(provider));
 const meters = computed(() => orderedWindows(provider));
+// The card has a fixed height: a third window only fits with lower rows.
+const isCompact = computed(() => meters.value.length > 2);
 const remaining = computed(() =>
   roundedPercent(primary.value?.remaining_percent ?? 0),
 );
@@ -158,15 +160,15 @@ const messageText = computed(() => {
     <div class="mt-4 grid min-h-0 flex-1 grid-cols-[1fr_auto] gap-1.5">
       <div
         v-if="primary"
-        class="flex min-w-0 flex-col justify-between gap-2.5"
-        :class="{ 'opacity-75': isHeld }"
+        class="flex min-w-0 flex-col justify-between"
+        :class="[isCompact ? 'gap-1.5' : 'gap-2.5', { 'opacity-75': isHeld }]"
       >
         <!-- Die Knappheit färbt Zahl und Wort; jeder Balken sagt sie
              Screenreadern zusätzlich als Text. -->
         <p class="flex items-baseline gap-2">
           <span
-            class="text-[40px] leading-[0.95] font-[650] tracking-[-0.05em] tabular-nums"
-            :class="FIGURE_CLASS[severity]"
+            class="leading-[0.95] font-[650] tracking-[-0.05em] tabular-nums"
+            :class="[isCompact ? 'text-[30px]' : 'text-[40px]', FIGURE_CLASS[severity]]"
             >{{ remaining
             }}<small class="ml-0.5 text-[18px] font-[500] tracking-normal text-ink-muted"
               >%</small
@@ -182,13 +184,14 @@ const messageText = computed(() => {
             }}</span
           >
         </p>
-        <div class="grid gap-[9px]">
+        <div class="grid" :class="isCompact ? 'gap-1.5' : 'gap-[9px]'">
           <UsageMeter
             v-for="window in meters"
             :key="window.key"
             :remaining="window.remaining_percent"
             :label="windowLabel(window, language)"
             :resets-at="window.resets_at"
+            :compact="isCompact"
           />
         </div>
       </div>
